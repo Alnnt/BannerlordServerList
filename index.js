@@ -32,6 +32,7 @@ const bannerlordApi = new BannerlordApi({
 const sessionManager = new SessionManager({
     heartbeatIntervalMs: config.HEARTBEAT_INTERVAL_MS,
     pollIntervalMs: config.POLL_INTERVAL_MS,
+    reloginRetryIntervalMs: config.RELOGIN_RETRY_INTERVAL_MS,
     bannerlordApi,
     steamGateway
 });

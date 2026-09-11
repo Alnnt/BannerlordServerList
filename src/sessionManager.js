@@ -1,7 +1,8 @@
 class SessionManager {
-    constructor({ heartbeatIntervalMs, pollIntervalMs, bannerlordApi, steamGateway }) {
+    constructor({ heartbeatIntervalMs, pollIntervalMs, reloginRetryIntervalMs, bannerlordApi, steamGateway }) {
         this.heartbeatIntervalMs = heartbeatIntervalMs;
         this.pollIntervalMs = pollIntervalMs;
+        this.reloginRetryIntervalMs = reloginRetryIntervalMs;
         this.bannerlordApi = bannerlordApi;
         this.steamGateway = steamGateway;
 
@@ -10,6 +11,7 @@ class SessionManager {
         this.lastUpdate = null;
         this.heartbeatTimer = null;
         this.pollTimer = null;
+        this.reloginTimer = null;
     }
 
     async initializeFromSteam() {
@@ -65,8 +67,43 @@ class SessionManager {
             this.servers = map;
             this.lastUpdate = this.formatLocalTime(new Date());
             console.log(`[${this.lastUpdate}][Poller] Updated ${Object.keys(map).length} servers`);
+            this.cancelReloginRetries();
         } catch (err) {
             console.error(`[${this.formatLocalTime(new Date())}][Poller] Refresh failed: ${err.message}`);
+            if (this.isNetworkError(err)) {
+                this.scheduleReloginRetries();
+            }
+        }
+    }
+
+    isNetworkError(err) {
+        return err?.message === "fetch failed" || err instanceof TypeError;
+    }
+
+    scheduleReloginRetries() {
+        if (this.reloginTimer) {
+            return;
+        }
+
+        console.log(`[${this.formatLocalTime(new Date())}][Session] Network unreachable, will retry login every ${Math.round(this.reloginRetryIntervalMs / 60000)} minutes`);
+        this.reloginTimer = setInterval(() => {
+            this.retryLogin();
+        }, this.reloginRetryIntervalMs);
+    }
+
+    cancelReloginRetries() {
+        if (this.reloginTimer) {
+            clearInterval(this.reloginTimer);
+            this.reloginTimer = null;
+        }
+    }
+
+    async retryLogin() {
+        try {
+            await this.initializeFromSteam();
+            await this.refreshServers();
+        } catch (err) {
+            console.error(`[${this.formatLocalTime(new Date())}][Session] Relogin failed: ${err.message}`);
         }
     }
 
