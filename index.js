@@ -15,6 +15,7 @@ const { BannerlordApi } = require("./src/bannerlordApi");
 const { createHttpServer } = require("./src/httpServer");
 const { SessionManager } = require("./src/sessionManager");
 const { SteamGateway } = require("./src/steamGateway");
+const { ProxyResolver } = require("./src/proxy");
 
 const steamGateway = new SteamGateway({
     accountName: process.env.STEAM_ACCOUNTNAME,
@@ -22,12 +23,19 @@ const steamGateway = new SteamGateway({
     password: process.env.STEAM_PASSWORD
 });
 
+// Lobby API traffic follows the Windows system proxy (Steam itself stays direct).
+const proxyResolver = new ProxyResolver({
+    proxyUrl: config.PROXY_URL,
+    targetUrl: config.BANNERLORD_LOGIN_URL
+});
+
 const bannerlordApi = new BannerlordApi({
     appId: config.APP_ID,
     appVersion: config.APP_VERSION,
     playerName: config.PLAYER_NAME,
     url: config.BANNERLORD_API_URL,
-    loginUrl: config.BANNERLORD_LOGIN_URL
+    loginUrl: config.BANNERLORD_LOGIN_URL,
+    proxyResolver
 });
 
 const sessionManager = new SessionManager({
@@ -37,6 +45,9 @@ const sessionManager = new SessionManager({
     bannerlordApi,
     steamGateway
 });
+
+// Detect the proxy in the background so the first lobby request is not delayed by the probe.
+proxyResolver.resolve().catch(() => {});
 
 const server = createHttpServer(sessionManager);
 

@@ -77,7 +77,7 @@ class SessionManager {
     }
 
     isNetworkError(err) {
-        return err?.message === "fetch failed" || err instanceof TypeError;
+        return err?.isNetworkError === true || err?.message === "fetch failed" || err instanceof TypeError;
     }
 
     scheduleReloginRetries() {
