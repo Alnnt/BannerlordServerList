@@ -26,7 +26,8 @@ const bannerlordApi = new BannerlordApi({
     appId: config.APP_ID,
     appVersion: config.APP_VERSION,
     playerName: config.PLAYER_NAME,
-    url: config.BANNERLORD_API_URL
+    url: config.BANNERLORD_API_URL,
+    loginUrl: config.BANNERLORD_LOGIN_URL
 });
 
 const sessionManager = new SessionManager({

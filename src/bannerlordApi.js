@@ -1,9 +1,10 @@
 class BannerlordApi {
-    constructor({ appId, appVersion, playerName, url }) {
+    constructor({ appId, appVersion, playerName, url, loginUrl }) {
         this.appId = appId;
         this.appVersion = appVersion;
         this.playerName = playerName;
         this.url = url;
+        this.loginUrl = loginUrl;
     }
 
     async initializeSession({ appTicket, externalAccessToken, steamId64 }) {
@@ -29,7 +30,7 @@ class BannerlordApi {
             TypeName: "TaleWorlds.Diamond.Rest.RestObjectRequestMessage"
         };
 
-        const data = await this.post(payload);
+        const data = await this.post(payload, this.loginUrl);
         if (!data?.successful) {
             throw new Error(`InitializeSession failed: ${data?.successfulReason || "unknown reason"}`);
         }
@@ -76,8 +77,8 @@ class BannerlordApi {
         };
     }
 
-    async post(payload) {
-        const res = await fetch(this.url, {
+    async post(payload, url = this.url) {
+        const res = await fetch(url, {
             method: "POST",
             headers: {
                 Accept: "application/json",
